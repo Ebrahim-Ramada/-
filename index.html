@@ -8769,7 +8769,7 @@ function renderRoomEntryReportForm(){
     <div id="rerPeopleHost">${s.people.map((p,i)=>renderRerPersonRow(p,i)).join('')}</div>
     <button class="btn sm block" onclick="addRerRow('people')">➕ إضافة شخص</button>
 
-    <div class="section-title"><h2 style="font-size:13px">📌 لمراجعة الحدث الآتي</h2></div>
+    <div class="section-title"><h2 style="font-size:13px">📌 سبب الدخول للغرفة</h2></div>
     <div id="rerEventsHost">${s.events.map((e,i)=>renderRerEventRow(e,i)).join('')}</div>
     <button class="btn sm block" onclick="addRerRow('events')">➕ إضافة حدث</button>
 
@@ -8858,8 +8858,8 @@ async function exportFactoryRoomEntryReports(factoryId){
   toast('جاري تجهيز كل تقارير المصنع...');
   let reports = [];
   try{
-    const {data,error} = await supa.from('control_room_entry_reports').select('*').eq('factory_id',factoryId).order('report_date',{ascending:false});
-    if(error) throw error; reports = data||[];
+    const {data,error} = await supa.from('control_room_entry_reports').select('*').eq('factory_id',factoryId).order('report_date',{ascending:true});
+    if(error) throw error; reports = reSortChrono(data||[]);
   }catch(e){ toast('🚫 تعذّر تحميل التقارير: '+(e.message||'')); return; }
   if(!reports.length){ toast('لا توجد تقارير دخول مسجّلة لهذا المصنع'); return; }
   const fname = f?f.name:'';
@@ -8887,6 +8887,8 @@ function rePickCols(heads, rows){
 /* 📄 كل تقرير دخول غرفة تحكم = ورقة A4 واحدة (PDF / Word / الطباعة) — وأي بند فاضي بيتشال من الطباعة.
    عرض ثابت 720px + تصغير تلقائي للخط حسب كمية البيانات عشان التقرير يفضل في صفحة واحدة. */
 let __rePgSeq = 0;
+// ترتيب تقارير دخول الغرفة زمنيًا: الأقدم (أول السنة) ← الأحدث (آخر السنة)، وعند تساوي التاريخ بوقت الدخول
+function reSortChrono(arr){ return (arr||[]).sort((a,b)=> String(a.report_date||'').localeCompare(String(b.report_date||'')) || String(a.time_from||'').localeCompare(String(b.time_from||'')) || String(a.created_at||'').localeCompare(String(b.created_at||''))); }
 function roomEntryPageHtml(r, fname, opts){
   opts = opts||{};
   const has = v=> v!=null && String(v).trim()!=='';
@@ -8912,7 +8914,7 @@ function roomEntryPageHtml(r, fname, opts){
     ${meta1?`<p>${meta1}</p>`:''}
     ${meta2?`<p>${meta2}</p>`:''}
     ${people.length? `<h3>الأشخاص المسموح لهم بالدخول</h3>`+tbl(['م','الاسم','الإدارة التابع لها'], people.map((p,i)=>[i+1,esc(p.name||''),esc(p.department||'')])) : ''}
-    ${events.length? `<h3>لمراجعة الحدث الآتي</h3>`+tbl(['م','وصف الحدث','التاريخ/الوقت','الكاميرا/الموقع','ملاحظات'], events.map((e,i)=>[i+1,nl(e.description),esc(e.event_datetime||''),esc(e.location_or_camera||''),nl(e.notes)])) : ''}
+    ${events.length? `<h3>سبب الدخول للغرفة</h3>`+tbl(['م','وصف الحدث','التاريخ/الوقت','الكاميرا/الموقع','ملاحظات'], events.map((e,i)=>[i+1,nl(e.description),esc(e.event_datetime||''),esc(e.location_or_camera||''),nl(e.notes)])) : ''}
     ${results.length? `<h3>نتيجة المراجعة والفحص تبين الآتي</h3>`+tbl(['م','نتيجة المراجعة','التفاصيل','ملاحظات'], results.map((x,i)=>[i+1,nl(x.result),nl(x.details),nl(x.notes)])) : ''}
     ${appr.length? `<h3>الاعتمادات</h3><table><tr>${appr.map(a=>`<th>${a[0]}</th>`).join('')}</tr><tr>${appr.map(a=>`<td>${esc(a[1])}</td>`).join('')}</tr></table>` : ''}
     ${has(r.notes)? `<p><b>ملاحظات عامة:</b> ${nl(r.notes)}</p>`:''}
@@ -13940,9 +13942,9 @@ async function exportSectionPicker(section, factoryId, __collect){
       // 🎯 إصلاح جذري: نجيب كل تقارير كل المصانع، ونبني تقرير سردي كامل لكل سجل
       // على حدة (كل الأشخاص، كل الأحداث، نتيجة المراجعة الكاملة، كل الاعتمادات)
       // — بدون أي LIMIT أو أول/آخر عنصر بس، وبدون دمج تقارير مختلفة مع بعض
-      const {data, error} = await supa.from('control_room_entry_reports').select('*').order('factory_id').order('report_date',{ascending:false});
+      const {data, error} = await supa.from('control_room_entry_reports').select('*').order('report_date',{ascending:true});
       if(error) throw error;
-      const reports = data||[];
+      const reports = reSortChrono(data||[]);
       if(!reports.length) return { title:'تقارير دخول غرفة التحكم المركزية — كل المصانع', headers:['لا توجد بيانات'], data:[[]], raw:[] };
 
       // نبني قسم HTML سردي كامل مستقل لكل تقرير على حدة (بدون دمج تقارير مختلفة في سجل واحد)
@@ -15559,10 +15561,11 @@ async function gatherAllAppData(){
     safe('factory_servers'), safe('server_drives'), safe('server_images'),
     safe('tasks'), safe('shift_handovers', q=>q.order('created_at',{ascending:false}).limit(100)),
     safe('camera_type_counts'), safe('lighting_repairs'), safe('layout_markers'),
-    safe('antenna_towers'), safe('wireless_links'), safe('control_room_entry_reports', q=>q.order('report_date',{ascending:false})),
+    safe('antenna_towers'), safe('wireless_links'), safe('control_room_entry_reports', q=>q.order('report_date',{ascending:true})),
     safe('fence_sections'), safe('fence_section_images')
   ]);
   data.cameraMods = dedupCameraMods(data.cameraMods);
+  if(data.roomEntryReports) reSortChrono(data.roomEntryReports);
   return data;
 }
 
@@ -17999,7 +18002,7 @@ function tpBuildRoomEntry(cfg, title, opts){
     const k = (evRows.length?1:0)+(reRows.length?1:0);
     if(k){
       const availRows = H - k*0.78 - (k-1)*0.12, tot = wE+wR; let y = y1;
-      if(evRows.length){ const rh=Math.max(0.2,Math.min(0.9,(availRows*wE/tot)/evRows.length)); lab(LX,y,LW,'لمراجعة الحدث الآتي'); y = tbl(LX,y+0.36,LW,evH,evRows,rh)+0.12; }
+      if(evRows.length){ const rh=Math.max(0.2,Math.min(0.9,(availRows*wE/tot)/evRows.length)); lab(LX,y,LW,'سبب الدخول للغرفة'); y = tbl(LX,y+0.36,LW,evH,evRows,rh)+0.12; }
       if(reRows.length){ const rh=Math.max(0.2,Math.min(0.9,(availRows*wR/tot)/reRows.length)); lab(LX,y,LW,'نتيجة المراجعة والفحص تبين الآتي'); y = tbl(LX,y+0.36,LW,reH,reRows,rh); }
     }
     // ملاحظات عامة + الاعتمادات (الفاضي مايظهرش)
