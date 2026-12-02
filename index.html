@@ -8773,7 +8773,7 @@ function renderRoomEntryReportForm(){
     <div id="rerEventsHost">${s.events.map((e,i)=>renderRerEventRow(e,i)).join('')}</div>
     <button class="btn sm block" onclick="addRerRow('events')">➕ إضافة حدث</button>
 
-    <div class="section-title"><h2 style="font-size:13px">✅ نتيجة المراجعة والفحص تبين الآتي</h2></div>
+    <div class="section-title"><h2 style="font-size:13px">✅ النتيجة والفحص للدخول إلى الغرفة المركزية</h2></div>
     <div id="rerResultsHost">${s.review_results.map((res,i)=>renderRerResultRow(res,i)).join('')}</div>
     <button class="btn sm block" onclick="addRerRow('review_results')">➕ إضافة نتيجة</button>
 
@@ -8915,7 +8915,7 @@ function roomEntryPageHtml(r, fname, opts){
     ${meta2?`<p>${meta2}</p>`:''}
     ${people.length? `<h3>الأشخاص المسموح لهم بالدخول</h3>`+tbl(['م','الاسم','الإدارة التابع لها'], people.map((p,i)=>[i+1,esc(p.name||''),esc(p.department||'')])) : ''}
     ${events.length? `<h3>سبب الدخول للغرفة</h3>`+tbl(['م','وصف الحدث','التاريخ/الوقت','الكاميرا/الموقع','ملاحظات'], events.map((e,i)=>[i+1,nl(e.description),esc(e.event_datetime||''),esc(e.location_or_camera||''),nl(e.notes)])) : ''}
-    ${results.length? `<h3>نتيجة المراجعة والفحص تبين الآتي</h3>`+tbl(['م','نتيجة المراجعة','التفاصيل','ملاحظات'], results.map((x,i)=>[i+1,nl(x.result),nl(x.details),nl(x.notes)])) : ''}
+    ${results.length? `<h3>النتيجة والفحص للدخول إلى الغرفة المركزية</h3>`+tbl(['م','نتيجة المراجعة','التفاصيل','ملاحظات'], results.map((x,i)=>[i+1,nl(x.result),nl(x.details),nl(x.notes)])) : ''}
     ${appr.length? `<h3>الاعتمادات</h3><table><tr>${appr.map(a=>`<th>${a[0]}</th>`).join('')}</tr><tr>${appr.map(a=>`<td>${esc(a[1])}</td>`).join('')}</tr></table>` : ''}
     ${has(r.notes)? `<p><b>ملاحظات عامة:</b> ${nl(r.notes)}</p>`:''}
   </div>`;
@@ -18003,7 +18003,7 @@ function tpBuildRoomEntry(cfg, title, opts){
     if(k){
       const availRows = H - k*0.78 - (k-1)*0.12, tot = wE+wR; let y = y1;
       if(evRows.length){ const rh=Math.max(0.2,Math.min(0.9,(availRows*wE/tot)/evRows.length)); lab(LX,y,LW,'سبب الدخول للغرفة'); y = tbl(LX,y+0.36,LW,evH,evRows,rh)+0.12; }
-      if(reRows.length){ const rh=Math.max(0.2,Math.min(0.9,(availRows*wR/tot)/reRows.length)); lab(LX,y,LW,'نتيجة المراجعة والفحص تبين الآتي'); y = tbl(LX,y+0.36,LW,reH,reRows,rh); }
+      if(reRows.length){ const rh=Math.max(0.2,Math.min(0.9,(availRows*wR/tot)/reRows.length)); lab(LX,y,LW,'النتيجة والفحص للدخول إلى الغرفة المركزية'); y = tbl(LX,y+0.36,LW,reH,reRows,rh); }
     }
     // ملاحظات عامة + الاعتمادات (الفاضي مايظهرش)
     if(hasNotes) s.ops.push(c.R(0.5,notesY,12.33,0.5,th.white,{r:0.08}), c.T('ملاحظات عامة: '+str(r.notes).replace(/\s*\n\s*/g,' — '),0.7,notesY,11.93,0.5,12,th.ink,{min:7}));
